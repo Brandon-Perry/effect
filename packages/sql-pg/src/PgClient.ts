@@ -26,6 +26,7 @@ import type { ConnectionOptions } from "node:tls"
 import * as Pg from "pg"
 import * as PgConnString from "pg-connection-string"
 import Cursor from "pg-cursor"
+import {Duplex} from 'stream'
 
 const ATTR_DB_SYSTEM_NAME = "db.system.name"
 const ATTR_DB_NAMESPACE = "db.namespace"
@@ -84,13 +85,17 @@ export interface PgClientConfig {
   readonly minConnections?: number | undefined
   readonly connectionTTL?: Duration.DurationInput | undefined
 
+  readonly stream: ()=> Duplex | undefined
+
   readonly applicationName?: string | undefined
   readonly spanAttributes?: Record<string, unknown> | undefined
-
+  
   readonly transformResultNames?: ((str: string) => string) | undefined
   readonly transformQueryNames?: ((str: string) => string) | undefined
   readonly transformJson?: boolean | undefined
   readonly types?: Pg.CustomTypesConfig | undefined
+
+  
 }
 
 /**
@@ -132,7 +137,8 @@ export const make = (
         ? Duration.toSeconds(options.connectionTTL)
         : undefined,
       application_name: options.applicationName ?? "@effect/sql-pg",
-      types: options.types
+      types: options.types,
+      stream: options.stream
     })
 
     pool.on("error", (_err) => {
